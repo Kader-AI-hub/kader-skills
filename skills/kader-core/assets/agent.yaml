@@ -1,0 +1,27 @@
+# agent.yaml — BaseAgent.from_yaml() template
+#
+# Load with:  agent = BaseAgent.from_yaml("agent.yaml")
+name: ConfiguredAgent
+system_prompt: |
+  You are a helpful coding assistant.
+  Keep answers concise and cite files you touch.
+
+# Tool names resolved from the default registry (see references/tools.md).
+# Empty list / omitted = no tools.
+tools:
+  - read_file
+  - write_file
+  - grep
+  - glob
+  - todo_tool
+
+# provider block: `provider` key selects the class via LLMProviderFactory
+provider:
+  provider: ollama          # ollama | google | anthropic | mistral | openai | moonshot | zai | openrouter | opencode | groq
+  model: llama3.2
+  # base_url: "http://localhost:11434"
+  # timeout: 120
+
+persistence: true           # save conversation to ~/.kader/memory/sessions
+interrupt_before_tool: true # ask for confirmation before each tool run
+retry_attempts: 3
