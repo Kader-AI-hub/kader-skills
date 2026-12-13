@@ -1,9 +1,13 @@
 # kader-skills
 
+[![skills.sh](https://skills.sh/b/Kader-AI-hub/kader-skills)](https://skills.sh/Kader-AI-hub/kader-skills)
+
 Skill pack for the [Kader](https://github.com/Kader-AI-hub/kader) agent
 framework — three skills that teach an AI agent Kader's API on demand,
 sourced from the official docs (https://kader-ai-hub.github.io/kader/) and
 verified against the source.
+
+Also on [skills.sh as a pack](https://skills.sh/p/RFgH14EPtC85x1LC).
 
 ## Skills
 
@@ -18,6 +22,31 @@ Each skill follows the progressive-disclosure anatomy: lean `SKILL.md` +
 (copy-ready templates).
 
 ## Install
+
+All three skills in one command (via the
+[skills.sh pack](https://skills.sh/p/RFgH14EPtC85x1LC)):
+
+```bash
+npx skills add https://skills.sh/p/RFgH14EPtC85x1LC
+```
+
+Or install individual skills straight from this repo:
+
+```bash
+npx skills add Kader-AI-hub/kader-skills --skill kader-core   # or --skill kader-agents / kader-harness
+npx skills add Kader-AI-hub/kader-skills                      # all three, no pack needed
+```
+
+Both install into `./.agents/skills/`, a directory Kader discovers
+automatically — verify with `/skills` inside the CLI, or:
+
+```bash
+npx skills list        # what's installed
+npx skills find kader  # search the skills.sh catalog
+npx skills update      # pull latest versions
+```
+
+### Manual copy
 
 Copy the skills into any Kader-discovered directory (priority order):
 
