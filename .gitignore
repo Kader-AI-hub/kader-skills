@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# kader project
+kader/
+# skill pack build artifacts
+skills/dist/

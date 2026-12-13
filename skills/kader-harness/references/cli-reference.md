@@ -1,0 +1,104 @@
+# CLI Reference
+
+Two faces: the **core CLI** (one-shot commands) and the **interactive CLI**
+(full conversational session).
+
+## Table of contents
+
+- [Core CLI](#core-cli)
+- [Interactive CLI](#interactive-cli)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Sessions](#sessions)
+- [Model and provider management](#model-and-provider-management)
+
+## Core CLI
+
+| Command | Description |
+|---|---|
+| `kader` | launch the interactive AI coding agent |
+| `kader chat -q "query"` | one-shot query, **no** session persistence |
+| `kader init` | initialize `.kader/` and generate `KADER.md` from the codebase |
+| `kader model` | show/switch LLM models (`--agent main\|sub`) |
+| `kader sessions` | list saved sessions, resume one (`--resume <id>`) |
+| `kader run --yaml FILE [QUERY]` | run a YAML harness (plain output) |
+| `kader update` | check PyPI and `uv tool upgrade kader` |
+| `kader connect` | save a provider API key to `~/.kader/.env` (`--provider p`) |
+| `kader --version` / `-v` | show version |
+| `kader --help` | help |
+
+```bash
+kader chat -q "Write a hello world function in Python"
+kader connect --provider openai          # or -p anthropic
+kader model --agent main                 # or -a sub
+kader sessions --resume <session-id>     # or -r <id>
+kader run --yaml harness.yaml "review the last commit"
+kader run --yaml harness.yaml            # plain stdin loop
+```
+
+Notes:
+
+- `kader chat` tools still require `y/n` confirmation; sessions are not
+  persisted.
+- `kader run --yaml`: every YAML key overrides `settings.json` for that run
+  and is never written back; the project is the YAML file's directory
+  (closest `.kader` at or above it); tool calls are rejected when stdin is
+  not a terminal; invalid files fail fast listing all problems, exit
+  non-zero.
+- Install/update: `uv tool install kader`, `uv tool update kader` (or run
+  from a clone with `uv sync` + `uv run python -m cli`).
+
+## Interactive CLI
+
+```bash
+kader                      # launch
+uv run python -m cli       # from a clone
+```
+
+| Command | Description |
+|---|---|
+| `/connect` | connect a provider by setting its API key |
+| `/help` | show command reference |
+| `/models` | switch models per agent (main/sub) |
+| `/clear` | clear conversation and create a new session |
+| `/sessions` | list and load saved sessions |
+| `/skills` | list loaded skills |
+| `/commands` | list special commands |
+| `/cost` | show usage costs |
+| `/init` | initialize `.kader/` with `KADER.md` |
+| `/refresh` | reload settings, callbacks and tools, rebuild the workflow |
+| `/update` | check for updates, upgrade if newer |
+| `/exit` | exit |
+| `!<cmd>` | run a terminal command inline |
+
+## Keyboard shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+C` | cancel current operation |
+| `Ctrl+D` | exit the CLI |
+
+## Sessions
+
+Auto-saved to `~/.kader/memory/sessions/<session-id>/`:
+
+- `session.json` — metadata (ID, title, timestamps)
+- `conversation.json` — full conversation history
+- `executors/` — sub-agent contexts + aggregated `checkpoint.md`
+
+The sessions lock file is `~/.kader/memory/sessions.json.lock`;
+`kader sessions` reads it and shows a Rich table sorted newest-first.
+Whether persistence happens at all is `use_persistence` (settings default
+`false`; the interactive CLI always persists, `kader chat` never does).
+
+## Model and provider management
+
+- `kader model` / `/models` — switch the planner (main) or executor (sub)
+  model interactively; updates `settings.json` and preserves the
+  configured `thinking-effort`. YAML/class-pinned agents are skipped.
+- `kader connect` / `/connect` — writes API keys to `~/.kader/.env`.
+- Supported provider names: `ollama`, `google`, `mistral`, `anthropic`,
+  `openai`, `moonshot`, `zai`, `openrouter`, `opencode`, `opencode_go`,
+  `groq`.
+- `/refresh` — reload settings, callbacks and tools, then rebuild the
+  workflow (use after editing `settings.json` or dropping in new
+  tools/callbacks).
