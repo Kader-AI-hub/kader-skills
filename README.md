@@ -1,6 +1,7 @@
 # kader-skills
 
 [![skills.sh](https://skills.sh/b/Kader-AI-hub/kader-skills)](https://skills.sh/Kader-AI-hub/kader-skills)
+[![validate](https://github.com/Kader-AI-hub/kader-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/Kader-AI-hub/kader-skills/actions/workflows/validate.yml)
 
 Skill pack for the [Kader](https://github.com/Kader-AI-hub/kader) agent
 framework — three skills that teach an AI agent Kader's API on demand,
@@ -73,10 +74,18 @@ Packaged `.skill` zips (built with `package_skill.py`) land in
 
 ## Validation
 
+CI runs this on every push/PR (`.github/workflows/validate.yml`) and weekly
+against the latest Kader on PyPI; run the same thing locally:
+
+```bash
+python scripts/validate_pack.py                # structural rules + asset parsing
+python scripts/validate_pack.py --with-kader   # + SkillLoader load test + script runs
+```
+
+Skill-creator's own tooling (if installed):
+
 ```bash
 python /path/to/skill-creator/scripts/quick_validate.py skills/kader-core
-python skills/kader-harness/scripts/validate_harness.py your-harness.yaml
-python skills/kader-core/scripts/check_setup.py
 ```
 
 ## Source of truth
