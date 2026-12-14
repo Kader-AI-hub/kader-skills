@@ -53,10 +53,15 @@ user-level content must be enabled in `settings.json`.
 | `OPENCODE_API_KEY` | OpenCode | for OpenCode |
 | `OPENCODE_GO_API_KEY` | OpenCode Go (subscription) | for OpenCode Go |
 | `GROQ_API_KEY` | Groq | for Groq |
+| `TAVILY_API_KEY` | Tavily — switches the `web_search`/`web_fetch` backend (https://app.tavily.com) | no — web tools use Ollama when unset |
 
 Set keys interactively with `/connect` (CLI) or `kader connect`, or edit
 `~/.kader/.env` directly. `<PROVIDER>_BASE_URL` overrides endpoints for
 OpenAI-compatible providers.
+
+`TAVILY_API_KEY` is the exception: it is not a model-provider key, so
+`/connect` never offers it — set it in `~/.kader/.env` by hand (an empty
+value counts as unset; see tools.md → *Web tools*).
 
 Credential handling rules — keys stay out of the agent's context:
 

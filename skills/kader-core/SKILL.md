@@ -59,7 +59,7 @@ print(response.content)
 | Read | When you need… |
 |---|---|
 | [references/providers.md](references/providers.md) | provider classes and params, `Message` helpers, factory names, reasoning-effort mapping, model catalog, pricing |
-| [references/tools.md](references/tools.md) | built-in tool list, `BaseTool`/`ParameterSchema`/`ToolResult` API, custom tools, `agent.json` targeting, gitignore filtering, load locations |
+| [references/tools.md](references/tools.md) | built-in tool list, web-tool backends (Tavily/Ollama), `BaseTool`/`ParameterSchema`/`ToolResult` API, custom tools, `agent.json` targeting, gitignore filtering, load locations |
 | [references/memory.md](references/memory.md) | `AgentState`, `FileSessionManager`, sliding-window conversation managers, `ToolOutputCompressor`, `ContextAggregator`, `Checkpointer`, on-disk session layout |
 | [references/callbacks.md](references/callbacks.md) | `BaseCallback`/`ToolCallback`/`LLMCallback`, events, execution order, argument/result transforms, settings-driven callback loading |
 | [references/configuration.md](references/configuration.md) | `~/.kader` tree, env var table, `settings.json` schema and entry shapes, `BaseAgent.from_yaml()`, provider YAML blocks |

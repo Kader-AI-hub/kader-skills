@@ -93,4 +93,4 @@ python /path/to/skill-creator/scripts/quick_validate.py skills/kader-core
 - Docs: `kader/docs/` in the reference clone → published at
   https://kader-ai-hub.github.io/kader/
 - READMEs: `kader/README.md`, `kader/harness/README.md`, …
-- Code: `kader/**/*.py` wins whenever docs drift (pack targets Kader v2.16.x)
+- Code: `kader/**/*.py` wins whenever docs drift (pack targets Kader v2.17.x)

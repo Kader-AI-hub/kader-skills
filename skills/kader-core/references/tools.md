@@ -6,6 +6,7 @@ and subclass `BaseTool`.
 ## Table of contents
 
 - [Built-in tools](#built-in-tools)
+- [Web tools](#web-tools)
 - [ToolResult and ParameterSchema](#toolresult-and-parameterschema)
 - [Custom tools](#custom-tools)
 - [Agent targeting for custom tools](#agent-targeting-for-custom-tools)
@@ -41,7 +42,7 @@ from kader.tools import (
 | `GlobTool` | Find files by pattern | `execute(pattern="**/*.py")` |
 | `GrepTool` | Search file contents | `execute(pattern="def.*main", path=".")` |
 | `CommandExecutorTool` | Run a shell command | `execute(command="ls -la")` |
-| `WebSearchTool` / `WebFetchTool` | Web search / fetch | provider keys required |
+| `WebSearchTool` / `WebFetchTool` | Web search / fetch | `execute(query=..., limit=5)` / `execute(url=...)` |
 | `TodoTool` | Task lists for planners | `execute(action="create", todo_id=..., items=[...])` |
 | `SkillsTool` | Load a skill by name | `execute(name="python-expert")` |
 | `AgentTool` | Spawn a sub-agent | see the kader-agents skill |
@@ -49,6 +50,41 @@ from kader.tools import (
 `TodoTool` actions: `create`, `update`, `read`. Items carry
 `{"id", "content", "status"}` with status `pending` / `in-progress` /
 `completed`.
+
+## Web tools
+
+`WebSearchTool` and `WebFetchTool` share one contract and pick their
+backend **on every call** from the environment (since v2.17.0):
+
+| `TAVILY_API_KEY` | Backend |
+|---|---|
+| set to a real key | Tavily — Search for `web_search`, Extract for `web_fetch` |
+| unset, empty or whitespace | Ollama — `ollama.web_search` / `ollama.web_fetch` (default) |
+
+```python
+from kader.tools import WebFetchTool, WebSearchTool
+
+results = WebSearchTool().execute("kader agent framework", limit=5)
+# [{"title": ..., "url": ..., "content": ...}, ...]
+page = WebFetchTool().execute("https://example.com/docs")   # str
+```
+
+- Opt in with `TAVILY_API_KEY='tvly-...'` in `~/.kader/.env` (get a key at
+  https://app.tavily.com). The key is re-read on **every call**, so one
+  saved mid-session applies immediately; the default `.env` template's
+  empty value counts as unset.
+- Both backends answer with the same shapes: results carry only `title`,
+  `url`, `content` — Tavily's extras (`score`, `raw_content`, images,
+  favicons) are dropped so they cannot fill the context window.
+- `limit` is capped at 10 by the tool schema; Tavily accepts up to 20 and
+  direct calls are clamped into that range. Tavily runs
+  `search_depth="basic"` (1 credit per call) — never `advanced`.
+- A Tavily failure raises `RuntimeError` naming the backend (e.g.
+  `Web search failed (tavily): …`) — **no silent fallback** to Ollama, so
+  a bad or out-of-credit key stays visible.
+- The Tavily backend needs the optional `tavily-python` package
+  (`uv add tavily-python`); without a key the tools need `ollama` and
+  behave exactly as in earlier versions.
 
 ## ToolResult and ParameterSchema
 

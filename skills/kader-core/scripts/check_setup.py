@@ -112,6 +112,15 @@ def _report_keys(env_file_values: dict[str, str]) -> None:
         where = "env" if in_env else (".env" if in_file else "-")
         print(f"  - {var}: {state} ({where})")
 
+    # Web tools backend — value-based, matching kader.tools.web: the .env
+    # template ships TAVILY_API_KEY='' and an empty value means Ollama.
+    tavily = (os.environ.get("TAVILY_API_KEY") or "").strip() or env_file_values.get(
+        "TAVILY_API_KEY", ""
+    ).strip()
+    backend = "Tavily" if tavily else "Ollama (default)"
+    note = "TAVILY_API_KEY set" if tavily else "TAVILY_API_KEY unset"
+    print(f"  web backend: {backend} ({note})")
+
 
 if __name__ == "__main__":
     sys.exit(main())
