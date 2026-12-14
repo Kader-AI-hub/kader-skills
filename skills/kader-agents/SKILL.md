@@ -78,7 +78,8 @@ session automatically.
       --tools read_file,grep,glob            # --user for ~/.kader/subagents/
   ```
 
-  (`--skills a,b` gates skills; `--force` overwrites.)
+  (`--skills a,b` gates skills; `--force` overwrites only the generated
+  file.)
 - `assets/subagent.yaml` — copy into `.kader/subagents/` as a starting
   point.
 - `assets/command-CONTENT.md` — copy to `~/.kader/commands/lint-test.md`

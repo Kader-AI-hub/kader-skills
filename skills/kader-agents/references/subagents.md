@@ -11,6 +11,7 @@ becomes an `AgentTool` registered in the planner's tool registry.
 - [Tool and skills isolation](#tool-and-skills-isolation)
 - [Execution flow](#execution-flow)
 - [User-level enable/disable](#user-level-enabledisable)
+- [Lifecycle and reversibility](#lifecycle-and-reversibility)
 - [Disabling the built-in executor](#disabling-the-built-in-executor)
 - [Programmatic usage](#programmatic-usage)
 - [Example subagents](#example-subagents)
@@ -110,6 +111,20 @@ is only read from, so tools never leak between agents.
   string `"true"`/`"false"`.
 - Unlisted user-level sub-agents are **skipped**.
 - Project-level sub-agents ignore settings — always enabled.
+
+## Lifecycle and reversibility
+
+Sub-agent state is plain files — every change is local and reversible:
+
+- **Uninstall** = delete the YAML file (and drop its `settings.json` entry
+  if user-level). Nothing else references it; the planner's prompt is
+  rebuilt from disk on the next run.
+- The scaffold script writes only the one file it targets; `--force`
+  overwrites **only that generated file**, never other sub-agents or any
+  other config.
+- No OS services, startup items, system-wide settings or elevated
+  privileges are involved at any point — `.kader/subagents/` is ordinary
+  project/personal data.
 
 ## Disabling the built-in executor
 

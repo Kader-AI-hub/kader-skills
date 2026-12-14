@@ -102,3 +102,7 @@ Whether persistence happens at all is `use_persistence` (settings default
 - `/refresh` — reload settings, callbacks and tools, then rebuild the
   workflow (use after editing `settings.json` or dropping in new
   tools/callbacks).
+- Every command here only rewrites its own keys in plain config files
+  (`~/.kader/.env`, `~/.kader/settings.json`): each change is reversible by
+  re-editing or `/refresh`, no other settings are deleted, and no OS
+  services, startup items or elevated privileges are involved.

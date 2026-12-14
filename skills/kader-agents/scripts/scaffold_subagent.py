@@ -98,7 +98,8 @@ def main() -> int:
                         help="write to ./.kader/subagents/ (default)")
     parser.add_argument("--user", action="store_true",
                         help="write to ~/.kader/subagents/")
-    parser.add_argument("--force", action="store_true", help="overwrite existing file")
+    parser.add_argument("--force", action="store_true",
+                        help="overwrite only the generated file (never touches other files)")
     args = parser.parse_args()
 
     if args.project and args.user:
