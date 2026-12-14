@@ -125,3 +125,7 @@ All callbacks work with both sync and async agent methods (`invoke()` and
   `~/.kader/settings.json` → `"callbacks": [{ "name": ..., "enabled": ... }]`
 - Loaded by `kader.harness.callbacks.load_callbacks_from_settings()`;
   reload at runtime with the `/refresh` CLI command.
+
+Enabling a user-level callback is a single `settings.json` entry edit —
+reversible by removing the entry (see configuration.md → *Scope and
+reversibility*).

@@ -8,6 +8,7 @@ agent files.
 - [The ~/.kader directory](#the-kader-directory)
 - [Environment variables](#environment-variables)
 - [settings.json](#settingsjson)
+- [Scope and reversibility](#scope-and-reversibility)
 - [YAML agent configuration](#yaml-agent-configuration)
 - [Provider blocks in YAML](#provider-blocks-in-yaml)
 
@@ -125,6 +126,21 @@ migrated to blocks on first start.
 Harness overrides: a harness class or harness YAML may pin `use_persistence`,
 `interrupt_before_tool` and the agent blocks — programmatic values win over
 settings and are never written back (see kader-harness skill).
+
+## Scope and reversibility
+
+Every operation in this section works on two plain-text files the user owns:
+`~/.kader/settings.json` and `~/.kader/.env`.
+
+- Each documented change — enabling a callback or tool in `settings.json`,
+  writing an API key with `/connect` or `kader connect`, switching a model —
+  rewrites **only its own entry**; unrelated settings are never deleted.
+  Undo is simply re-editing, removing the entry, or restoring the file;
+  `kader init` recreates sane defaults from scratch.
+- These are ordinary personal configuration files: no OS services, startup
+  items, system-wide settings or elevated privileges are involved at any
+  point, and no change causes irreversible loss of operational state —
+  Kader re-reads them on start-up or `/refresh`.
 
 ## YAML agent configuration
 

@@ -126,6 +126,10 @@ Custom tools can be restricted to specific agents.
 (`subagent` = never handed to planner/executors; only referenced by
 sub-agents that list it in their `tools:`).
 
+Enabling or disabling a user-level tool is a single `settings.json` entry
+edit — reversible by removing the entry (see configuration.md → *Scope and
+reversibility*).
+
 **Project-level** (`<project>/.kader/custom/tools/<tool_dir>/`): add
 `agent.json` in the tool directory:
 
