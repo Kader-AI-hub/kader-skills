@@ -57,6 +57,19 @@ Set keys interactively with `/connect` (CLI) or `kader connect`, or edit
 `~/.kader/.env` directly. `<PROVIDER>_BASE_URL` overrides endpoints for
 OpenAI-compatible providers.
 
+Credential handling rules — keys stay out of the agent's context:
+
+- Reference keys **by variable name only**. Never write a key value into a
+  prompt, generated output, settings file, YAML config, or source code —
+  providers resolve keys from the environment (`~/.kader/.env`) when no
+  `api_key` argument is passed.
+- Never echo, print, log, or paste key values into the conversation; tools
+  and scripts report only whether each key is **set or unset** (see
+  `scripts/check_setup.py`).
+- Keep `~/.kader/.env` out of version control; commit `.env` files never.
+- Rotating a key = replace the value in `~/.kader/.env` (or `/connect`),
+  not pasting it anywhere else.
+
 ## settings.json
 
 `~/.kader/settings.json`, created on first run; managed by
@@ -151,6 +164,6 @@ provider: {provider: google, model: gemini-2.0-flash, temperature: 0.7, max_toke
 # Anthropic
 provider: {provider: anthropic, model: claude-3-5-sonnet-20241022, temperature: 0.7}
 
-# OpenAI-compatible
-provider: {provider: openai, model: gpt-4o, base_url: "https://api.openai.com/v1", api_key: "..."}
+# OpenAI-compatible (API key resolves from OPENAI_API_KEY in ~/.kader/.env)
+provider: {provider: openai, model: gpt-4o, base_url: "https://api.openai.com/v1"}
 ```

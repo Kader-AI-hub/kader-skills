@@ -43,7 +43,6 @@ from kader.providers import (
     Message,
     OllamaProvider,
     OpenAICompatibleProvider,
-    OpenAIProviderConfig,
 )
 
 provider = OllamaProvider(model="llama3.2")
@@ -58,11 +57,11 @@ for chunk in provider.stream(messages):
 import asyncio
 response = await provider.ainvoke(messages)
 
-# OpenAI-compatible example (Groq)
+# OpenAI-compatible example (Groq) — no api_key argument: the key resolves
+# from GROQ_API_KEY in ~/.kader/.env, so it never appears in code or output
 groq = OpenAICompatibleProvider(
     model="llama-3.3-70b-versatile",
     base_url="https://api.groq.com/openai/v1",
-    config=OpenAIProviderConfig(api_key="..."),
 )
 ```
 
@@ -98,10 +97,9 @@ from kader.providers import Message, ModelConfig
 config = ModelConfig(reasoning_effort="high")
 response = provider.invoke([Message.user("Refactor this module")], config=config)
 
-# Or as the provider-wide default
+# Or as the provider-wide default (key resolves from OPENAI_API_KEY env)
 provider = OpenAICompatibleProvider(
     model="gpt-6.3-astra",
-    provider_config=OpenAIProviderConfig(api_key="..."),
     default_config=ModelConfig(reasoning_effort="medium"),
 )
 ```

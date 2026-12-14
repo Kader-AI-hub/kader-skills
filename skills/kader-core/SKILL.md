@@ -47,7 +47,9 @@ print(response.content)
   `google`, `mistral`, `anthropic`, `openai`, `moonshot`, `zai`, `openrouter`,
   `opencode`, `opencode_go`, `groq`. Default: `ollama`.
 - **API keys** go in `~/.kader/.env` (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY`,
-  `OLLAMA_API_KEY`, …) or via `/connect`. Never hardcode keys.
+  `OLLAMA_API_KEY`, …) or via `/connect`. Never hardcode, echo, or paste key
+  values anywhere — reference variable names only; providers read keys from
+  the environment and check scripts report set/unset, never values.
 - **Three skills in this pack**: this skill = building blocks;
   `kader-agents` = agent types, planner/executor, subagents, commands,
   skills; `kader-harness` = runtime, settings precedence, YAML runner, CLI.
