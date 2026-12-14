@@ -1,0 +1,5 @@
+# CI dependencies for scripts/validate_pack.py
+# kader unpinned on purpose: the weekly scheduled run validates against the
+# latest release so upstream API drift fails here instead of in users' agents.
+pyyaml
+kader
