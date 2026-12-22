@@ -1,6 +1,6 @@
 ---
 name: kader-agents
-description: "Working with Kader's agents and multi-agent delegation — BaseAgent/ReActAgent/PlanningAgent, the Planner-Executor workflow, YAML sub-agents (discovery, strict tool allowlists, skills gating), special CLI commands (CONTENT.md), and the agent skills system (SKILL.md format, discovery priority, skills_tool). Use when you need to (1) create or subclass an agent, (2) run the planner/executor workflow, (3) define, enable, debug or scaffold a sub-agent, (4) delegate a task to a specialized agent, (5) add a /special-command, or (6) author, install, list or gate a skill. NOT for: providers/tools/memory/callbacks/config fundamentals (kader-core) or the harness runtime, settings precedence, YAML runner and CLI (kader-harness)."
+description: "Working with Kader's agents and multi-agent delegation — BaseAgent/ReActAgent/PlanningAgent (incl. turn limits: `max_turns`, exhaustion summaries), the Planner-Executor workflow, YAML sub-agents (discovery, strict tool allowlists, skills gating, per-agent turn budgets), special CLI commands (CONTENT.md), and the agent skills system (SKILL.md format, discovery priority, skills_tool). Use when you need to (1) create or subclass an agent or tune its turn budget, (2) run the planner/executor workflow, (3) define, enable, debug or scaffold a sub-agent, (4) delegate a task to a specialized agent, (5) add a /special-command, or (6) author, install, list or gate a skill. NOT for: providers/tools/memory/callbacks/config fundamentals (kader-core) or the harness runtime, settings precedence, YAML runner and CLI (kader-harness)."
 ---
 
 # Kader Agents
@@ -53,6 +53,10 @@ session automatically.
   absent = no skills (putting `skills_tool` in `tools:` grants nothing).
   User-level sub-agents must be enabled in `settings.json`; project-level
   ones are always on.
+- **Turn budget**: `max_turns` (default `DEFAULT_MAX_TURNS = 10`) bounds the
+  tool loop; an exhausted run is closed with a "max turns reached" summary,
+  never `None`. Precedence: sub-agent YAML → harness YAML → `settings.json`
+  → 10.
 - **`use_default_executor: false`** makes the planner delegate only to your
   sub-agents (harness setting, not settings.json).
 - **Sub-agent vs command**: planner-delegated workflow unit vs user-invoked
@@ -62,9 +66,9 @@ session automatically.
 
 | Read | When you need… |
 |---|---|
-| [references/agent-types.md](references/agent-types.md) | BaseAgent/ReAct/Planning params and defaults, invoke/stream/ainvoke, choosing an agent, `from_yaml` |
-| [references/planner-executor.md](references/planner-executor.md) | `PlannerExecutorWorkflow` constructor, run/arun, custom-tool wiring, todo continuation, checkpoint aggregation |
-| [references/subagents.md](references/subagents.md) | YAML schema and fields, discovery/registration, allowlist + skills isolation, enable/disable, `use_default_executor`, `SubagentLoader`/`SubagentConfig`, examples |
+| [references/agent-types.md](references/agent-types.md) | BaseAgent/ReAct/Planning params and defaults, invoke/stream/ainvoke, turn limits & exhaustion (`max_turns`), choosing an agent, `from_yaml` |
+| [references/planner-executor.md](references/planner-executor.md) | `PlannerExecutorWorkflow` constructor (`max_turns` propagation), run/arun, custom-tool wiring, todo continuation, checkpoint aggregation |
+| [references/subagents.md](references/subagents.md) | YAML schema and fields (`max_turns`), discovery/registration, allowlist + skills isolation, enable/disable, `use_default_executor`, `SubagentLoader`/`SubagentConfig`, examples |
 | [references/special-commands.md](references/special-commands.md) | CONTENT.md formats (file/directory/sub-commands), `CommandLoader`, `/<name>` invocation, session persistence |
 | [references/skills-system.md](references/skills-system.md) | SKILL.md format, discovery dirs & priority, `SkillLoader`/`SkillsTool`, sub-agent `skills:` gating, CLI `/skills`, authoring checklist |
 

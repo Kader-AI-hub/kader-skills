@@ -25,6 +25,7 @@ kader run --yaml harness.yaml                   # plain stdin loop
 name: reviewer                      # defaults to the file stem
 use_persistence: false              # omitted keys fall back to settings.json
 interrupt_before_tool: true
+max_turns: 12                       # turn budget: harness YAML wins over settings.json
 use_default_executor: true          # false = only your own sub-agents
 executor_names: [executor]          # optional (currently not used)
 memory_dir: ~/.kader/memory         # optional, ~ expanded
@@ -45,12 +46,14 @@ Complete allowed-key list from `kader.harness.yaml_harness.ALLOWED_KEYS`:
 
 ```
 name, executor_names, memory_dir, valid_agent_ids, use_persistence,
-interrupt_before_tool, use_default_executor, main_agent, sub_agent,
+interrupt_before_tool, max_turns, use_default_executor, main_agent, sub_agent,
 main_agent_provider, main_agent_model, sub_agent_provider, sub_agent_model
 ```
 
 - Boolean keys: `use_persistence`, `interrupt_before_tool`,
   `use_default_executor`.
+- Int key: `max_turns` — must be a positive integer (bool/float/strings
+  rejected with `HarnessConfigError`).
 - String keys: `name`, `memory_dir`. List keys: `executor_names`,
   `valid_agent_ids`.
 - Agent-block sub-keys: `provider`, `model`, `thinking_effort`.
@@ -65,6 +68,10 @@ Every key is a programmatic override: the YAML wins over
 out keep their settings value (and therefore stay changeable with `/models`,
 which skips YAML-pinned agents). A block may declare only `thinking_effort` —
 the model then still comes from `settings.json`.
+
+`max_turns` declared here is the turn budget for the planner and for every
+sub-agent; a sub-agent's own YAML `max_turns` then wins for that sub-agent
+only.
 
 ## Validation
 
@@ -98,6 +105,7 @@ executes tools unattended. It prints `>>>`/`<<<` turns,
 [harness] project=/…/examples/harness_yaml (.kader=/…/examples/harness_yaml/.kader)
 [harness] planner=google:gemini-2.5-pro executor=ollama:glm-5:cloud
 [harness] persistence=False interrupt_before_tool=True
+[harness] max_turns=12
 [harness] default_executor=True
 ```
 

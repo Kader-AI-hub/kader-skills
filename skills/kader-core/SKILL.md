@@ -53,6 +53,9 @@ print(response.content)
 - **Three skills in this pack**: this skill = building blocks;
   `kader-agents` = agent types, planner/executor, subagents, commands,
   skills; `kader-harness` = runtime, settings precedence, YAML runner, CLI.
+- **Turn budget** (`max_turns`, default `10`) is a `settings.json` key here;
+  the harness and sub-agent layers that override it are covered by the
+  kader-agents / kader-harness skills.
 
 ## Reference index — read a file when…
 
@@ -62,7 +65,7 @@ print(response.content)
 | [references/tools.md](references/tools.md) | built-in tool list, web-tool backends (Tavily/Ollama), `BaseTool`/`ParameterSchema`/`ToolResult` API, custom tools, `agent.json` targeting, gitignore filtering, load locations |
 | [references/memory.md](references/memory.md) | `AgentState`, `FileSessionManager`, sliding-window conversation managers, `ToolOutputCompressor`, `ContextAggregator`, `Checkpointer`, on-disk session layout |
 | [references/callbacks.md](references/callbacks.md) | `BaseCallback`/`ToolCallback`/`LLMCallback`, events, execution order, argument/result transforms, settings-driven callback loading |
-| [references/configuration.md](references/configuration.md) | `~/.kader` tree, env var table, `settings.json` schema and entry shapes, `BaseAgent.from_yaml()`, provider YAML blocks |
+| [references/configuration.md](references/configuration.md) | `~/.kader` tree, env var table, `settings.json` schema and entry shapes (`max_turns`), `BaseAgent.from_yaml()`, provider YAML blocks |
 
 ## Bundled resources
 

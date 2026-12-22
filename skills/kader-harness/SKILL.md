@@ -1,6 +1,6 @@
 ---
 name: kader-harness
-description: "The Kader harness runtime — BaseHarness class attributes and settings precedence, the HarnessUI protocol for custom/headless UIs, project .kader discovery, YAML harnesses (kader run --yaml, validation, PlainUI safety) and the full CLI reference. Use when you need to (1) build or subclass a harness, (2) implement a custom or headless UI, (3) pin models/persistence/interrupt behavior in code or YAML, (4) run/validate a harness from a YAML file, (5) understand where project .kader content is discovered from, or (6) look up kader CLI commands, slash commands or session behavior. NOT for: provider/tool/memory/callback/config fundamentals (kader-core) or agent types, sub-agents, commands and skills authoring (kader-agents)."
+description: "The Kader harness runtime — BaseHarness class attributes and settings precedence, the HarnessUI protocol for custom/headless UIs, project .kader discovery, YAML harnesses (kader run --yaml, validation, PlainUI safety, `max_turns` turn budget) and the full CLI reference. Use when you need to (1) build or subclass a harness, (2) implement a custom or headless UI, (3) pin models/persistence/interrupt/turn-limit behavior in code or YAML, (4) run/validate a harness from a YAML file, (5) understand where project .kader content is discovered from, or (6) look up kader CLI commands, slash commands or session behavior. NOT for: provider/tool/memory/callback/config fundamentals (kader-core) or agent types, sub-agents, commands and skills authoring (kader-agents)."
 ---
 
 # Kader Harness
@@ -45,7 +45,8 @@ response = asyncio.run(MyHarness().arun("Summarize the repository"))
 
 - **Precedence**: explicit code/YAML values beat `settings.json` and are
   never written back; omitted keys keep their settings value (and stay
-  changeable via `/models`).
+  changeable via `/models`). `max_turns` follows the same rule, with a
+  sub-agent's own YAML `max_turns` winning for that sub-agent only.
 - **Mandatory UI**: all `HarnessUI` methods are wired at construction — a
   partial UI raises `AttributeError`.
 - **Project discovery**: content resolves from the harness' `project_dir`,
@@ -61,10 +62,10 @@ response = asyncio.run(MyHarness().arun("Summarize the repository"))
 
 | Read | When you need… |
 |---|---|
-| [references/base-harness.md](references/base-harness.md) | class attribute table, precedence rule, construction order, command handlers, todo continuation, default-executor matrix |
+| [references/base-harness.md](references/base-harness.md) | class attribute table (`max_turns`), precedence rule, construction order, command handlers, todo continuation, default-executor matrix |
 | [references/harness-ui.md](references/harness-ui.md) | every `HarnessUI` method with signatures, construction requirement, minimal headless implementation, PlainUI safety notes |
 | [references/project-discovery.md](references/project-discovery.md) | `resolve_project_kader_dir`/`find_closest_kader_dir`, who sets `project_dir`/`walk_up`, what is project-scoped, priority order |
-| [references/yaml-harness.md](references/yaml-harness.md) | full `ALLOWED_KEYS` schema, precedence/pinning, `HarnessConfigError` validation, `build_yaml_harness`/`run_yaml_harness`, PlainUI banner |
+| [references/yaml-harness.md](references/yaml-harness.md) | full `ALLOWED_KEYS` schema (incl. `max_turns`), precedence/pinning, `HarnessConfigError` validation, `build_yaml_harness`/`run_yaml_harness`, PlainUI banner |
 | [references/cli-reference.md](references/cli-reference.md) | core CLI commands with flags, interactive slash commands, shortcuts, session files, model/provider management |
 
 ## Bundled resources

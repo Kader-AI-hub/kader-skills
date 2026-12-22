@@ -20,6 +20,7 @@ workflow: settings, sessions, commands and the conversation loop.
 | `executor_names` | `["executor"]` | compatibility only; not used by the workflow |
 | `use_persistence` | `None` → settings.json (`false`) | persist conversations to disk |
 | `interrupt_before_tool` | `None` → settings.json (`true`) | require tool confirmation |
+| `max_turns` | `None` → settings.json (`10`) | turn budget for the planner and every sub-agent (a sub-agent's own YAML `max_turns` wins for that sub-agent) |
 | `main_agent` | `None` → settings.json | planner block: `AgentModelSpec(provider, model, thinking_effort)` |
 | `sub_agent` | `None` → settings.json | executor block, same shape |
 | `main_agent_provider` / `main_agent_model` | `None` → settings | legacy flat planner shorthands |
@@ -32,12 +33,21 @@ workflow: settings, sessions, commands and the conversation loop.
 
 ## Precedence rule
 
-The `None`-able attributes (`use_persistence`, `interrupt_before_tool`, both
+The `None`-able attributes (`use_persistence`, `interrupt_before_tool`,
+`max_turns`, both
 agent blocks and their flat shorthands) resolve at start-up and again on
 `_refresh_settings()`:
 
-1. **Programmatic** — explicit value on the harness class or instance wins.
+1. **Programmatic** — explicit value on the harness class or instance wins
+   (this is what a harness YAML file sets).
 2. **Settings** — otherwise the value comes from `~/.kader/settings.json`.
+
+For `max_turns` one layer sits above both: a sub-agent's own YAML
+`max_turns` overrides the harness value **for that sub-agent only**. The
+budget reaches `/command` and `/init` agents too — they follow the
+harness/settings value. Exhausted runs return a "max turns reached"
+summary, never `None` (see kader-agents skill → *Turn limits and
+exhaustion*).
 
 Agent blocks resolve **field by field**: a declared `thinking_effort` does
 not pin the model, and a declared flat `main_agent_provider` wins over the

@@ -32,3 +32,5 @@ tools:
   - glob
 # skills:          # optional: skills this sub-agent may load (absent = none)
 #   - my-skill
+# max_turns: 8     # optional: turn budget for this sub-agent's tool loop
+#                  # (absent = inherit the harness/settings budget)

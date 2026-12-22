@@ -52,6 +52,7 @@ tools:
   - glob
 skills:            # optional: skills this sub-agent may load (absent = none)
   - my-skill
+max_turns: 8       # optional: turn budget (absent = inherit harness/settings)
 ```
 
 | Field | Description |
@@ -61,6 +62,7 @@ skills:            # optional: skills this sub-agent may load (absent = none)
 | `system_prompt` | behavior, instructions, constraints |
 | `tools` | **non-empty = strict allowlist** (exactly these, nothing else); empty/omitted = every standard tool |
 | `skills` | skills it may load; absent/empty = no skills tool at all |
+| `max_turns` | turn budget for this sub-agent's tool loop (one LLM iteration per turn; default `10`). Absent = inherit the harness/settings budget; a value here wins **for this sub-agent only**. Non-positive/non-integer values are ignored with a warning |
 
 ## Discovery and registration
 
@@ -91,7 +93,8 @@ is only read from, so tools never leak between agents.
 1. Planner picks a sub-agent by `objective`.
 2. Planner calls it as a tool (e.g. `code-reviewer`).
 3. `AgentTool` spawns a `ReActAgent` with the sub-agent's system prompt,
-   tools and provider.
+   tools, provider and turn budget (`max_turns`; own YAML wins, else the
+   workflow/harness budget).
 4. The sub-agent runs with isolated memory.
 5. Output is compressed, checkpointed and aggregated into the session.
 6. The planner receives a summary and continues.
@@ -159,6 +162,7 @@ config = SubagentConfig(
     system_prompt="You are a testing specialist...",
     tools=["execute_command", "read_file"],     # strict allowlist
     skills=["my-skill"],                        # None/[] = none
+    max_turns=8,                                # None = inherit workflow budget
 )
 ```
 
