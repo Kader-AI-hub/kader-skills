@@ -67,7 +67,7 @@ session automatically.
 | Read | When you need… |
 |---|---|
 | [references/agent-types.md](references/agent-types.md) | BaseAgent/ReAct/Planning params and defaults, invoke/stream/ainvoke, turn limits & exhaustion (`max_turns`), choosing an agent, `from_yaml` |
-| [references/planner-executor.md](references/planner-executor.md) | `PlannerExecutorWorkflow` constructor (`max_turns` propagation), run/arun, custom-tool wiring, todo continuation, checkpoint aggregation |
+| [references/planner-executor.md](references/planner-executor.md) | `PlannerExecutorWorkflow` constructor (`max_turns` propagation), run/arun, the planner's `ask_user` tool, custom-tool wiring, todo continuation, checkpoint aggregation |
 | [references/subagents.md](references/subagents.md) | YAML schema and fields (`max_turns`), discovery/registration, allowlist + skills isolation, enable/disable, `use_default_executor`, `SubagentLoader`/`SubagentConfig`, examples |
 | [references/special-commands.md](references/special-commands.md) | CONTENT.md formats (file/directory/sub-commands), `CommandLoader`, `/<name>` invocation, session persistence |
 | [references/skills-system.md](references/skills-system.md) | SKILL.md format, discovery dirs & priority, `SkillLoader`/`SkillsTool`, sub-agent `skills:` gating, CLI `/skills`, authoring checklist |

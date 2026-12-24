@@ -63,7 +63,7 @@ response = asyncio.run(MyHarness().arun("Summarize the repository"))
 | Read | When you need… |
 |---|---|
 | [references/base-harness.md](references/base-harness.md) | class attribute table (`max_turns`), precedence rule, construction order, command handlers, todo continuation, default-executor matrix |
-| [references/harness-ui.md](references/harness-ui.md) | every `HarnessUI` method with signatures, construction requirement, minimal headless implementation, PlainUI safety notes |
+| [references/harness-ui.md](references/harness-ui.md) | every `HarnessUI` method with signatures (incl. `can_ask`), construction requirement, minimal headless implementation, PlainUI safety notes |
 | [references/project-discovery.md](references/project-discovery.md) | `resolve_project_kader_dir`/`find_closest_kader_dir`, who sets `project_dir`/`walk_up`, what is project-scoped, priority order |
 | [references/yaml-harness.md](references/yaml-harness.md) | full `ALLOWED_KEYS` schema (incl. `max_turns`), precedence/pinning, `HarnessConfigError` validation, `build_yaml_harness`/`run_yaml_harness`, PlainUI banner |
 | [references/cli-reference.md](references/cli-reference.md) | core CLI commands with flags, interactive slash commands, shortcuts, session files, model/provider management |

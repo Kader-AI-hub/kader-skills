@@ -49,6 +49,7 @@ Implement **every** method (the harness calls them all):
 
 | Method | Behavior |
 |---|---|
+| `can_ask() -> bool` | can `choice`/`prompt` be answered right now? Must **not** block; `False` = nobody there |
 | `async choice(message, options)` | numbered selection; return `None` to cancel |
 | `async prompt(text) -> str` | free-text input |
 
@@ -86,6 +87,7 @@ class HeadlessUI:
     def command_input(self): return None
     def subagent_start(self, agent_name): pass
     def subagent_end(self, agent_name): pass
+    def can_ask(self): return False              # nobody there to answer
     async def choice(self, message, options): return None
     async def prompt(self, text): return ""
 
@@ -111,5 +113,9 @@ and in the Kader repo: `examples/harness_headless.py`.
 - `PlainUI` (the `kader run --yaml` runner) **rejects** tool calls when
   stdin is not a terminal, so piped/CI runs never execute tools
   unattended.
+- `can_ask()` gates the planner's `ask_user` tool (kader-core skill):
+  when it returns `False`, questions come back `(unanswered)` instead of
+  blocking — the model then proceeds with stated assumptions. Return
+  `False` in headless UIs and once piped stdin is exhausted.
 - Sub-agent markers (`subagent_start/end`) are what render the
   `[⚙] Executor Started` distinction in the CLI.

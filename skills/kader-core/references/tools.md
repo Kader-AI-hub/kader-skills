@@ -7,6 +7,7 @@ and subclass `BaseTool`.
 
 - [Built-in tools](#built-in-tools)
 - [Web tools](#web-tools)
+- [Ask user tool](#ask-user-tool)
 - [ToolResult and ParameterSchema](#toolresult-and-parameterschema)
 - [Custom tools](#custom-tools)
 - [Agent targeting for custom tools](#agent-targeting-for-custom-tools)
@@ -27,6 +28,7 @@ from kader.tools import (
     WebSearchTool,
     WebFetchTool,
     TodoTool,
+    AskUserTool,
     SkillsTool,
     AgentTool,
     CommandLoader,
@@ -44,6 +46,7 @@ from kader.tools import (
 | `CommandExecutorTool` | Run a shell command | `execute(command="ls -la")` |
 | `WebSearchTool` / `WebFetchTool` | Web search / fetch | `execute(query=..., limit=5)` / `execute(url=...)` |
 | `TodoTool` | Task lists for planners | `execute(action="create", todo_id=..., items=[...])` |
+| `AskUserTool` | put a decision to the user | `execute(questions=[...], choices=[...])` |
 | `SkillsTool` | Load a skill by name | `execute(name="python-expert")` |
 | `AgentTool` | Spawn a sub-agent | see the kader-agents skill |
 
@@ -85,6 +88,36 @@ page = WebFetchTool().execute("https://example.com/docs")   # str
 - The Tavily backend needs the optional `tavily-python` package
   (`uv add tavily-python`); without a key the tools need `ollama` and
   behave exactly as in earlier versions.
+
+## Ask user tool
+
+`AskUserTool` (`ask_user`, since v2.19.0) lets an agent put a decision to
+the user instead of guessing:
+
+| Parameter | Type | Description |
+|---|---|---|
+| `questions` | array of strings | questions to ask, in order (required) |
+| `choices` | array of string arrays | suggested answers, index-aligned with `questions`; `[]` = free text |
+
+```python
+from kader.tools import AskUserTool
+
+registry.register(AskUserTool(ui))   # ask through a HarnessUI
+# AskUserTool() with no UI reads from interactive stdin
+```
+
+- The interactive harness gives it to the **planner** only; sub-agents
+  don't get it. A project's own custom planner tool named `ask_user`
+  takes precedence over the built-in one.
+- The user can always answer in their own words: menus include an
+  "Other" entry, and a number outside the list is asked again (up to
+  3 attempts).
+- It runs without the `y/n` tool confirmation, and its output is never
+  compressed.
+- When nobody can answer (`HarnessUI.can_ask()` returns `False`, no
+  terminal, EOF), the remaining questions come back as `(unanswered)`
+  and the model is told to proceed with stated assumptions — see the
+  kader-harness skill for `can_ask()`.
 
 ## ToolResult and ParameterSchema
 

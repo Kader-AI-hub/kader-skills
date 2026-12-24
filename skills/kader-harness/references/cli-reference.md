@@ -22,13 +22,14 @@ Two faces: the **core CLI** (one-shot commands) and the **interactive CLI**
 | `kader sessions` | list saved sessions, resume one (`--resume <id>`) |
 | `kader run --yaml FILE [QUERY]` | run a YAML harness (plain output) |
 | `kader update` | check PyPI and `uv tool upgrade kader` |
-| `kader connect` | save a provider API key to `~/.kader/.env` (`--provider p`) |
+| `kader connect` | save a provider or service API key to `~/.kader/.env` (`--provider p`, incl. `tavily`) |
 | `kader --version` / `-v` | show version |
 | `kader --help` | help |
 
 ```bash
 kader chat -q "Write a hello world function in Python"
 kader connect --provider openai          # or -p anthropic
+kader connect -p tavily                 # web-search service, not a model
 kader model --agent main                 # or -a sub
 kader sessions --resume <session-id>     # or -r <id>
 kader run --yaml harness.yaml "review the last commit"
@@ -56,7 +57,7 @@ uv run python -m cli       # from a clone
 
 | Command | Description |
 |---|---|
-| `/connect` | connect a provider by setting its API key |
+| `/connect` | connect a provider or service by setting its API key |
 | `/help` | show command reference |
 | `/models` | switch models per agent (main/sub) |
 | `/clear` | clear conversation and create a new session |
@@ -95,10 +96,14 @@ Whether persistence happens at all is `use_persistence` (settings default
 - `kader model` / `/models` — switch the planner (main) or executor (sub)
   model interactively; updates `settings.json` and preserves the
   configured `thinking-effort`. YAML/class-pinned agents are skipped.
-- `kader connect` / `/connect` — writes API keys to `~/.kader/.env`.
+- `kader connect` / `/connect` — writes API keys to `~/.kader/.env`;
+  both offer every provider **plus the Tavily web-search service**
+  (`kader connect -p tavily`). After connecting Tavily, `web_search` /
+  `web_fetch` switch from Ollama to Tavily.
 - Supported provider names: `ollama`, `google`, `mistral`, `anthropic`,
   `openai`, `moonshot`, `zai`, `openrouter`, `opencode`, `opencode_go`,
-  `groq`.
+  `groq`. (`tavily` is accepted by `kader connect -p` but is a service
+  key, not a model provider.)
 - `/refresh` — reload settings, callbacks and tools, then rebuild the
   workflow (use after editing `settings.json` or dropping in new
   tools/callbacks).

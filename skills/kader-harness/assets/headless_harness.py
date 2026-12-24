@@ -80,6 +80,8 @@ class HeadlessUI:
         print(f"[subagent end] {agent_name}")
 
     # ── Harness-loop input ──
+    def can_ask(self):
+        return False                    # nobody there to answer
     async def choice(self, message, options):
         print(message)
         return None                    # cancel

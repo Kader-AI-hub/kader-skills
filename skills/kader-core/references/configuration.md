@@ -56,12 +56,12 @@ user-level content must be enabled in `settings.json`.
 | `TAVILY_API_KEY` | Tavily — switches the `web_search`/`web_fetch` backend (https://app.tavily.com) | no — web tools use Ollama when unset |
 
 Set keys interactively with `/connect` (CLI) or `kader connect`, or edit
-`~/.kader/.env` directly. `<PROVIDER>_BASE_URL` overrides endpoints for
-OpenAI-compatible providers.
-
-`TAVILY_API_KEY` is the exception: it is not a model-provider key, so
-`/connect` never offers it — set it in `~/.kader/.env` by hand (an empty
+`~/.kader/.env` directly. Both menus offer every provider **plus the
+Tavily web-search service** (`kader connect -p tavily`) — after connecting
+Tavily, `web_search` / `web_fetch` use Tavily instead of Ollama (empty
 value counts as unset; see tools.md → *Web tools*).
+`<PROVIDER>_BASE_URL` overrides endpoints for OpenAI-compatible
+providers.
 
 Credential handling rules — keys stay out of the agent's context:
 
@@ -73,6 +73,10 @@ Credential handling rules — keys stay out of the agent's context:
   and scripts report only whether each key is **set or unset** (see
   `scripts/check_setup.py`).
 - Keep `~/.kader/.env` out of version control; commit `.env` files never.
+- `~/.kader/.env` is owner-only (`0600`) inside a `0700` `~/.kader`;
+  permissions are tightened automatically at every startup (since
+  v2.19.0), so keys are never readable by other accounts on a shared
+  machine.
 - Rotating a key = replace the value in `~/.kader/.env` (or `/connect`),
   not pasting it anywhere else.
 

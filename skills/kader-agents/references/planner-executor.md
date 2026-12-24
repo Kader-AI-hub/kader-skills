@@ -23,6 +23,12 @@ a **planner** (PlanningAgent) decomposes the task, then delegates to
    session's `checkpoint.md` via `ContextAggregator`.
 4. The planner receives a summary and continues until the TODO list is done.
 
+The planner also gets the built-in `ask_user` tool (since v2.19.0): it can
+put a decision to the user instead of guessing. It is planner-only —
+sub-agents never get it — and a custom planner tool named `ask_user`
+takes precedence over the built-in one. See the kader-core skill →
+*Ask user tool*.
+
 The harness applies todo-based continuation between user messages — see the
 kader-harness skill.
 

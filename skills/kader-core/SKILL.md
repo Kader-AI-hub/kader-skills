@@ -47,9 +47,11 @@ print(response.content)
   `google`, `mistral`, `anthropic`, `openai`, `moonshot`, `zai`, `openrouter`,
   `opencode`, `opencode_go`, `groq`. Default: `ollama`.
 - **API keys** go in `~/.kader/.env` (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY`,
-  `OLLAMA_API_KEY`, …) or via `/connect`. Never hardcode, echo, or paste key
+  `OLLAMA_API_KEY`, …) or via `/connect` (which also offers the Tavily
+  web-search service). Never hardcode, echo, or paste key
   values anywhere — reference variable names only; providers read keys from
-  the environment and check scripts report set/unset, never values.
+  the environment and check scripts report set/unset, never values. The
+  file is owner-only (`0600`) inside a `0700` `~/.kader`.
 - **Three skills in this pack**: this skill = building blocks;
   `kader-agents` = agent types, planner/executor, subagents, commands,
   skills; `kader-harness` = runtime, settings precedence, YAML runner, CLI.
@@ -62,10 +64,10 @@ print(response.content)
 | Read | When you need… |
 |---|---|
 | [references/providers.md](references/providers.md) | provider classes and params, `Message` helpers, factory names, reasoning-effort mapping, model catalog, pricing |
-| [references/tools.md](references/tools.md) | built-in tool list, web-tool backends (Tavily/Ollama), `BaseTool`/`ParameterSchema`/`ToolResult` API, custom tools, `agent.json` targeting, gitignore filtering, load locations |
+| [references/tools.md](references/tools.md) | built-in tool list, web-tool backends (Tavily/Ollama), the `ask_user` tool, `BaseTool`/`ParameterSchema`/`ToolResult` API, custom tools, `agent.json` targeting, gitignore filtering, load locations |
 | [references/memory.md](references/memory.md) | `AgentState`, `FileSessionManager`, sliding-window conversation managers, `ToolOutputCompressor`, `ContextAggregator`, `Checkpointer`, on-disk session layout |
 | [references/callbacks.md](references/callbacks.md) | `BaseCallback`/`ToolCallback`/`LLMCallback`, events, execution order, argument/result transforms, settings-driven callback loading |
-| [references/configuration.md](references/configuration.md) | `~/.kader` tree, env var table, `settings.json` schema and entry shapes (`max_turns`), `BaseAgent.from_yaml()`, provider YAML blocks |
+| [references/configuration.md](references/configuration.md) | `~/.kader` tree, env var table, credential rules (`.env` owner-only), `settings.json` schema and entry shapes (`max_turns`), `BaseAgent.from_yaml()`, provider YAML blocks |
 
 ## Bundled resources
 
