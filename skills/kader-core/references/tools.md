@@ -121,10 +121,15 @@ registry.register(AskUserTool(ui))   # ask through a HarnessUI
 
 ## ToolResult and ParameterSchema
 
-```python
-from kader.tools import BaseTool, ParameterSchema, ToolResult, ToolCategory
+Custom `execute()` / `aexecute()` methods return the tool's plain result
+(`str` or JSON-serializable data) — **not** a `ToolResult`. `BaseTool.run()` /
+`arun()` wraps that return value (or any raised exception) into a `ToolResult`
+for the agent loop:
 
-class WeatherTool(BaseTool):
+```python
+from kader.tools import BaseTool, ParameterSchema, ToolCategory
+
+class WeatherTool(BaseTool[str]):
     def __init__(self):
         super().__init__(
             name="weather",
@@ -146,20 +151,25 @@ class WeatherTool(BaseTool):
             category=ToolCategory.UTILITY,
         )
 
-    def execute(self, city: str, units: str = "celsius") -> ToolResult:
-        return ToolResult(status="success", content=f"Weather in {city}: ...")
+    def execute(self, city: str, units: str = "celsius") -> str:
+        return f"Weather in {city}: ..."
 
-    async def aexecute(self, **kwargs):
-        return self.execute(**kwargs)
+    async def aexecute(self, city: str, units: str = "celsius") -> str:
+        return self.execute(city, units)
 
-    def get_interruption_message(self, **kwargs) -> str:
-        return f"execute weather: {kwargs.get('city')}"
+    def get_interruption_message(self, city: str = "", **kwargs) -> str:
+        return f"Get the weather in {city}?"
 ```
 
-- `ToolResult(content=..., status="success" | "error", data=None)`; class
-  helpers `ToolResult.success(...)` exist too.
-- Provide both `execute` and `aexecute`; `get_interruption_message` is what
-  the confirmation prompt shows when `interrupt_before_tool=True`.
+- `ToolResult` has fields `tool_call_id` (required), `content`,
+  `status="success" | "error" | "pending"`, `data`, etc., and class helpers
+  `ToolResult.success(tool_call_id, content, ...)` /
+  `ToolResult.error(tool_call_id, error_message, ...)`. You normally receive
+  `ToolResult` from `tool.run(tool_call)` / `tool.arun(tool_call)` rather than
+  constructing one in `execute`.
+- All three of `execute`, `aexecute` and `get_interruption_message` are
+  abstract on `BaseTool` and must be implemented; `get_interruption_message`
+  is what the confirmation prompt shows when `interrupt_before_tool=True`.
 - Parameter `type` values follow the JSON-schema-ish set (`string`, `number`,
   `boolean`, `array`, `object`).
 - `FunctionTool` and the `@tool` decorator wrap plain functions when a class

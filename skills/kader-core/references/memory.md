@@ -1,8 +1,10 @@
 # Memory Reference
 
 Kader's memory layer manages conversation history, session persistence and
-context summaries. All classes live under `kader.memory` (plus
-`kader.utils` for checkpointing).
+context summaries. Most classes live under `kader.memory` (plus
+`kader.utils` for checkpointing); the exception is
+`PersistentSlidingWindowConversationManager`, which lives in
+`kader.tools.agent`.
 
 ## Table of contents
 
@@ -74,66 +76,90 @@ messages = conv_mgr.get_messages()   # window applied automatically
 
 ### PersistentSlidingWindowConversationManager
 
-Auto-saves history for sub-agents:
+Auto-saves history to a JSON file on every `add_message`/`add_messages`:
 
 ```python
 from pathlib import Path
-from kader.memory import PersistentSlidingWindowConversationManager
+from kader.tools.agent import PersistentSlidingWindowConversationManager
 
 conv_mgr = PersistentSlidingWindowConversationManager(
-    session_id="my-session",
+    file_path=Path.home() / ".kader/memory/sessions/my-session/conversation.json",
     window_size=20,
-    persistence_dir=Path("~/.kader/memory/sessions"),
 )
 ```
 
 ## Tool output compression
 
+`ToolOutputCompressor` applies per-tool `CompressionConfig` rules. With no
+arguments it uses built-in rules tailored to each built-in tool; pass
+`custom_rules` to override specific tools.
+
 ```python
 from kader.memory import ToolOutputCompressor
+from kader.memory.compression import CompressionConfig, CompressionStrategy
 
 compressor = ToolOutputCompressor(
-    max_length=1000,
-    summary_type="truncate",   # or "first_last"
+    custom_rules={
+        "read_file": CompressionConfig(
+            max_chars=1000,
+            strategy=CompressionStrategy.TRUNCATE_END,
+        ),
+    },
 )
 compressed = compressor.compress(tool_name="read_file", output="Very long ...")
 ```
 
-| Type | Behavior |
+`CompressionConfig` fields: `max_lines` (100), `max_chars` (5000),
+`preserve_patterns` (regex list), `strategy`, `enabled` (True). Outputs within
+both limits are returned unchanged.
+
+| `CompressionStrategy` | Behavior |
 |---|---|
-| `truncate` | Keep first N characters |
-| `first_last` | Keep first and last N characters |
+| `TRUNCATE_END` | Keep the beginning, cut the end |
+| `TRUNCATE_MIDDLE` | Keep the first and last portions, cut the middle |
+| `SMART_TRUNCATE` | Keep lines matching `preserve_patterns` and truncate the rest |
 
 ## Context aggregation
 
-Merges sub-agent output into the main session so the planner sees prior
-results:
+Merges sub-agent checkpoint files into one summary so the planner sees prior
+results. Requires a `session_id` and an LLM `provider` (summarization is
+LLM-backed):
 
 ```python
+from kader.providers import OllamaProvider
 from kader.utils.context_aggregator import ContextAggregator
 
-aggregator = ContextAggregator()
-aggregator.add_context(agent_id="research-agent", context="Research findings ...")
-summary = aggregator.get_summary()
+aggregator = ContextAggregator(
+    session_id="my-session",
+    provider=OllamaProvider(model="llama3.2"),
+)
+# Merge a sub-agent's checkpoint.md; returns the aggregated Markdown path
+path = aggregator.aggregate(
+    "/path/to/subagent/checkpoint.md", subagent_name="research-agent"
+)
 ```
 
-The harness/`ContextAggregator` writes the merged result to the session's
-`checkpoint.md` automatically during sub-agent runs.
+`aggregate()` writes/updates
+`~/.kader/memory/sessions/<session-id>/executors/checkpoint.md` and returns its
+path. The planner-executor workflow merges sub-agent results into the session's
+root `checkpoint.md` automatically during sub-agent runs.
 
 ## Checkpoint generation
 
-Markdown summaries of agent actions:
+`Checkpointer` summarizes a saved conversation's JSON file into a Markdown
+checkpoint via an LLM provider. There is no `record_action()` step — pass the
+conversation path to `generate_checkpoint()`, which returns the Markdown file
+path:
 
 ```python
+from kader.providers import OllamaProvider
 from kader.utils.checkpointer import Checkpointer
 
-checkpointer = Checkpointer()
-checkpointer.record_action(
-    agent_name="PlannerAgent",
-    action="Created todo list",
-    details=["Step 1: Setup", "Step 2: Implement"],
+checkpointer = Checkpointer(provider=OllamaProvider(model="llama3.2"))
+# Relative paths resolve under ~/.kader/memory/sessions/; absolute paths work too
+checkpoint_path = checkpointer.generate_checkpoint(
+    "my-session/conversation.json"
 )
-checkpoint = checkpointer.generate_checkpoint()
 ```
 
 ## Class selection table

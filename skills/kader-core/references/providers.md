@@ -27,11 +27,16 @@ messages = [
 
 | Provider | Backing | Key constructor params |
 |---|---|---|
-| `OllamaProvider` | local Ollama | `model` (required), `base_url` (`http://localhost:11434`), `timeout` (120) |
-| `GoogleProvider` | Google GenAI SDK | `model` (`gemini-2.0-flash`), `temperature` (0.7), `max_tokens` (2048); needs `GEMINI_API_KEY` |
-| `AnthropicProvider` | Anthropic SDK | `model`, `temperature`; needs `ANTHROPIC_API_KEY` |
-| `MistralProvider` | Mistral SDK | `model`, `temperature`; needs `MISTRAL_API_KEY` |
-| `OpenAICompatibleProvider` | OpenAI wire API | `model` (required), `base_url`, `config: OpenAIProviderConfig` |
+| `OllamaProvider` | local Ollama | `model` (required), `host` (`http://localhost:11434`), `api_key` (Ollama Cloud, or `OLLAMA_API_KEY`), `default_config: ModelConfig` |
+| `GoogleProvider` | Google GenAI SDK | `model` (required), `api_key` (or `GEMINI_API_KEY` / `GOOGLE_API_KEY`), `default_config: ModelConfig` (set `temperature`, `max_tokens` here) |
+| `AnthropicProvider` | Anthropic SDK | `model` (required), `api_key` (or `ANTHROPIC_API_KEY`), `default_config: ModelConfig` |
+| `MistralProvider` | Mistral SDK | `model` (required), `api_key` (or `MISTRAL_API_KEY`), `default_config: ModelConfig` |
+| `OpenAICompatibleProvider` | OpenAI wire API | `model` (required), `provider_config: OpenAIProviderConfig` (holds `api_key`, `base_url`, `timeout`, `max_retries`), `default_config: ModelConfig` |
+
+None of the providers take `temperature`/`max_tokens` or `base_url`/`timeout`
+directly (except Ollama's `host`): sampling settings go in
+`default_config=ModelConfig(...)`, and OpenAI-compatible endpoint settings go
+in `provider_config=OpenAIProviderConfig(...)`.
 
 `OpenAICompatibleProvider` backs every OpenAI-compatible endpoint: `openai`,
 `moonshot`, `zai`, `openrouter`, `opencode`, `opencode_go`, `groq` (see the
@@ -40,28 +45,41 @@ below).
 
 ```python
 from kader.providers import (
+    GoogleProvider,
     Message,
+    ModelConfig,
     OllamaProvider,
-    OpenAICompatibleProvider,
 )
 
-provider = OllamaProvider(model="llama3.2")
+provider = OllamaProvider(model="llama3.2", host="http://localhost:11434")
 response = provider.invoke([Message.user("Hello!")])
 print(response.content)
+
+# Sampling defaults via ModelConfig
+gemini = GoogleProvider(
+    model="gemini-2.0-flash",
+    default_config=ModelConfig(temperature=0.7, max_tokens=2048),
+)
 
 # Streaming
 for chunk in provider.stream(messages):
     print(chunk.content, end="", flush=True)
 
 # Async
-import asyncio
 response = await provider.ainvoke(messages)
+```
 
-# OpenAI-compatible example (Groq) — no api_key argument: the key resolves
-# from GROQ_API_KEY in ~/.kader/.env, so it never appears in code or output
+```python
+import os
+from kader.providers import OpenAICompatibleProvider, OpenAIProviderConfig
+
+# Direct OpenAI-compatible construction: base_url goes inside provider_config
 groq = OpenAICompatibleProvider(
     model="llama-3.3-70b-versatile",
-    base_url="https://api.groq.com/openai/v1",
+    provider_config=OpenAIProviderConfig(
+        api_key=os.environ["GROQ_API_KEY"],
+        base_url="https://api.groq.com/openai/v1",
+    ),
 )
 ```
 
@@ -83,7 +101,9 @@ Default provider is `ollama`.
 ```python
 from kader.providers import LLMProviderFactory
 
-provider = LLMProviderFactory.create("google", model="gemini-2.0-flash")
+provider = LLMProviderFactory.create_provider("google:gemini-2.0-flash")
+# Resolves the endpoint and GROQ_API_KEY from the environment automatically:
+groq = LLMProviderFactory.create_provider("groq:llama-3.3-70b-versatile")
 ```
 
 ## Reasoning / thinking effort
