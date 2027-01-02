@@ -6,11 +6,13 @@ and subclass `BaseTool`.
 ## Table of contents
 
 - [Built-in tools](#built-in-tools)
+- [Background execution and task tools](#background-execution-and-task-tools)
 - [Web tools](#web-tools)
 - [Ask user tool](#ask-user-tool)
 - [ToolResult and ParameterSchema](#toolresult-and-parameterschema)
 - [Custom tools](#custom-tools)
 - [Agent targeting for custom tools](#agent-targeting-for-custom-tools)
+- [Custom tools that need extra packages](#custom-tools-that-need-extra-packages)
 - [Gitignore filtering](#gitignore-filtering)
 - [Where custom tools load from](#where-custom-tools-load-from)
 
@@ -25,6 +27,8 @@ from kader.tools import (
     GlobTool,
     GrepTool,
     CommandExecutorTool,
+    CheckTaskTool,
+    ListTasksTool,
     WebSearchTool,
     WebFetchTool,
     TodoTool,
@@ -43,7 +47,9 @@ from kader.tools import (
 | `EditFileTool` | Edit an existing file | see source for exact params |
 | `GlobTool` | Find files by pattern | `execute(pattern="**/*.py")` |
 | `GrepTool` | Search file contents | `execute(pattern="def.*main", path=".")` |
-| `CommandExecutorTool` | Run a shell command | `execute(command="ls -la")` |
+| `CommandExecutorTool` | Run a shell command (foreground or background) | `execute(command="ls -la")` or `execute(command="uvicorn app:app", run_in_background=True)` |
+| `CheckTaskTool` | Poll a background task | `execute(task_id="a1b2c3d4e5f6", tail_lines=50)` |
+| `ListTasksTool` | List background tasks in this session | `execute()` |
 | `WebSearchTool` / `WebFetchTool` | Web search / fetch | `execute(query=..., limit=5)` / `execute(url=...)` |
 | `TodoTool` | Task lists for planners | `execute(action="create", todo_id=..., items=[...])` |
 | `AskUserTool` | put a decision to the user | `execute(questions=[...], choices=[...])` |
@@ -53,6 +59,83 @@ from kader.tools import (
 `TodoTool` actions: `create`, `update`, `read`. Items carry
 `{"id", "content", "status"}` with status `pending` / `in-progress` /
 `completed`.
+
+## Background execution and task tools
+
+Added in v2.20.0, on Linux, macOS and Windows.
+
+For long-running commands (dev servers, watchers, builds, big test suites),
+pass `run_in_background=True` to `execute_command` so it returns **immediately**
+with a task ID, PID, log path and max lifetime instead of blocking the turn:
+
+```python
+cmd_tool = CommandExecutorTool()
+out = cmd_tool.execute(command="uvicorn app:app --port 8000", run_in_background=True)
+# Poll with:
+result = CheckTaskTool().execute(task_id="a1b2c3d4e5f6", tail_lines=50)
+# List all visible tasks:
+tasks = ListTasksTool().execute()
+```
+
+Key rules:
+
+- **Detached process group**: spawned in its own session/process group (POSIX
+  `start_new_session=True`, killed via `os.killpg`; Windows
+  `CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP` inside a Job Object with
+  `KILL_ON_JOB_CLOSE`, fallback `taskkill /PID <pid> /T /F`). PTY/`interactive`
+  is bypassed; stdout/stderr append to
+  `~/.kader/memory/sessions/<session_id>/tasks/<task_id>.log` (or
+  `.../standalone/tasks/` when no session ID is set). Logs are **not rotated**
+  in v1 — poll with `check_task`, don't read the whole file.
+- **Max lifetime (watchdog)**: background tasks do not use the 60s foreground
+  timeout. Default max lifetime is `3600s` (`DEFAULT_BACKGROUND_LIFETIME`);
+  pass `timeout` explicitly to override it for that task (only an explicitly
+  passed `timeout` overrides the background default — the schema default of
+  60 is not forced onto background tasks). When the command's shell leader
+  exits, remaining processes in its group are terminated immediately — put
+  the long-running process directly in `command`, not a wrapper like
+  `sleep 303 & echo started` that backgrounds and exits.
+- **Shell-backgrounding guardrail**: a foreground `execute_command` call that
+  contains shell daemonization idioms at a command/segment start is **refused
+  without running** and returns a `Guidance:` message suggesting
+  `execute_command(command=..., run_in_background=True)` with the wrapper
+  stripped:
+  - POSIX: leading/segment-start `nohup`/`setsid`, `disown`, `tmux new…`,
+    `screen` detach flags, or unquoted trailing `&`. Arguments (`grep disown
+    notes.txt`), quoted text, `&&` and `&>file` are not flagged.
+  - Windows: `start /b` and PowerShell `Start-Process`/`Start-Job`. Trailing
+    `&` is never flagged on Windows (`cmd.exe` command separator).
+- **`check_task` / `list_tasks`**: both run without tool confirmation
+  (`direct_execution=True`).
+  - `check_task(task_id=..., tail_lines=50)` returns status (`running` or
+    `exited` with exit code) plus a bounded log tail (default last 50 lines,
+    capped at 32 KiB from the end of the file). Unknown IDs (including tasks
+    from an earlier host process — only live in-process tasks are tracked)
+    return `Error: Unknown background task ...`.
+  - `list_tasks()` takes no parameters and lists running and exited tasks
+    visible to this session (its own session bucket plus the `standalone`
+    fallback — the same visibility rule as `check_task`). Session IDs are
+    propagated to sub-agent worker tools, so sub-agents and main agents can
+    inspect each other's tasks in the same session bucket.
+  - Exit codes use POSIX convention (`128 + signal`): `143` for `SIGTERM`,
+    `137` for `SIGKILL`. On Windows, hard-killed tasks report exit code `1`
+    (no graceful stop in v1).
+- **Stopping a task early**: there is no kill tool — run via `execute_command`:
+  `kill -- -<pid>` (graceful SIGTERM) or `kill -9 -- -<pid>` (force SIGKILL)
+  on Linux/macOS, `taskkill /PID <pid> /T /F` on Windows.
+- **Companion inheritance (no opt-out)**: `check_task` and `list_tasks` are
+  companions of `execute_command` (`BACKGROUND_COMPANION_TOOLS` /
+  `companion_tool_names` in `kader.tools.background_tasks`). Any agent whose
+  registry ends up with `execute_command` automatically gets both — by tool
+  name (default registry, sub-agent `tools:` allowlists, `BaseAgent.from_yaml`)
+  or by instance (`BaseAgent(tools=[CommandExecutorTool()])` or a custom
+  `ToolRegistry` containing `CommandExecutorTool()`).
+- **Session-close reaping**: background tasks outlive individual turns but
+  are cleaned up when the host process exits — the interactive CLI kills all
+  still-running tasks across all session buckets in `finally` and prints
+  `Stopped N background task(s) on exit.`; other hosts (YAML harness, custom
+  harnesses) run an `atexit` handler registered on first spawn. Reaping sends
+  SIGKILL and keeps log files on disk.
 
 ## Web tools
 
@@ -185,7 +268,9 @@ from kader.tools import BaseTool, ParameterSchema, ToolCategory
 ```
 
 Full template: `../assets/custom_tool/` in this skill (a directory with
-`__init__.py` + `agent.json`).
+`__init__.py` + `agent.json`). If the tool imports packages Kader does not
+ship, also add a `requirements.txt` in that directory — see
+*Custom tools that need extra packages* below.
 
 ## Agent targeting for custom tools
 
@@ -217,6 +302,46 @@ reversibility*).
 ```
 
 Project-level tools are always enabled.
+
+## Custom tools that need extra packages
+
+Since v2.20.0, a tool that imports packages Kader does not ship must live in
+its **own directory** (project or user level) with a `requirements.txt`:
+
+```
+.kader/custom/tools/sales_report/
+├── __init__.py
+├── agent.json          # optional, see Agent Targeting
+└── requirements.txt    # e.g. pandas
+```
+
+A single `.py` file is only for tools that need no extra packages. List every
+package directly in `requirements.txt` — `-r` / `-c` includes are not
+supported (the install prompt could not show their packages).
+
+- **Per-scope venvs via `uv`** ([uv](https://docs.astral.sh/uv/) must be
+  installed): user-level tools install into `~/.kader/venv/`, project-level
+  tools into `<project>/.kader/.venv/`.
+- **Approval at startup**: Kader shows the exact package lines and asks before
+  installing. It asks only if the UI's `can_ask()` is true and the user says
+  yes, and only again when `requirements.txt` changes or at the next start
+  after a "no" (a declined install is remembered for the current session).
+  Set `"auto_install_tool_deps": true` in `~/.kader/settings.json` (default
+  `false`) to install without asking — installing a package can run its code,
+  so only enable this for trusted projects. When nobody can answer (e.g.
+  piped `kader run --yaml`), the tool is skipped with a warning unless
+  `auto_install_tool_deps` is on.
+- **Same process, Kader's packages win**: the venv's `site-packages` is
+  appended at the **end** of `sys.path`, and tools execute inside Kader's own
+  process — Kader's own dependencies always win, and two tools cannot use
+  different versions of the same package simultaneously.
+- **Failures never crash Kader**: if a tool cannot be loaded or is skipped, a
+  warning names the tool and the missing package and shows the manual `uv
+  venv` / `uv pip install --python ... -r ...` commands you can run yourself
+  (Kader picks up manually installed packages at the next start).
+- **Check state without changing anything**: run `kader doctor` (see
+  kader-harness skill → *CLI Reference*). A complete runnable example ships
+  at `examples/harness_tool_deps` in the Kader repo.
 
 ## Gitignore filtering
 

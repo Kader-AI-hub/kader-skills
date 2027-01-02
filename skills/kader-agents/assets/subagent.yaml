@@ -25,7 +25,8 @@ system_prompt: |
      Provide specific code examples for each suggestion.
 tools:
   # A non-empty list is a strict allowlist: the sub-agent gets exactly these
-  # tools (no write/shell/web unless listed). Empty/omitted = all standard tools.
+  # tools (plus check_task and list_tasks if execute_command is listed — no
+  # write/shell/web otherwise). Empty/omitted = all standard tools.
   - read_file
   - read_directory
   - grep
@@ -34,3 +35,4 @@ tools:
 #   - my-skill
 # max_turns: 8     # optional: turn budget for this sub-agent's tool loop
 #                  # (absent = inherit the harness/settings budget)
+# max_tool_calls: 20  # optional: tool calls one run may execute (same rule)

@@ -56,6 +56,7 @@ workflow = PlannerExecutorWorkflow(
     skills_dirs=None,        # custom skill dirs for sub-agents
     use_default_executor=True,   # False = delegate only to your sub-agents
     max_turns=None,           # turn budget; None = settings.json / agent default
+    max_tool_calls=None,      # tool-call budget (v2.20.0+); same rule
 )
 ```
 
@@ -68,6 +69,7 @@ workflow = PlannerExecutorWorkflow(
 | `skills_dirs` | custom skill directories for sub-agents |
 | `use_default_executor` | register the built-in general-purpose `executor` |
 | `max_turns` | turn budget for the planner, built-in executor and every sub-agent (`None` → settings.json → `10`); a sub-agent's own YAML `max_turns` still wins for that sub-agent only |
+| `max_tool_calls` | tool-call budget per run of the planner and each sub-agent (`None` → settings.json → `50`); inherited, overridden and validated like `max_turns` |
 
 ## Running
 
@@ -77,9 +79,9 @@ result = workflow.run("Review the code in src/ and research test frameworks")
 ```
 
 `run()` is sync, `arun()` async; both return the final response string and
-can never be the literal `"None"`: a run that exhausts its turn budget ends
-with a "max turns reached" summary (see agent-types → *Turn limits and
-exhaustion*).
+can never be the literal `"None"`: a run that exhausts its turn or tool-call
+budget ends with a summary of current progress (see agent-types → *Turn
+limits and exhaustion*).
 
 ## Custom tools in the workflow
 

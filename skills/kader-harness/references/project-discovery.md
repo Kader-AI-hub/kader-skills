@@ -43,7 +43,9 @@ Everything project-scoped resolves through `harness.project_kader_dir`:
 - `/skills` and `/commands` listings
 - special command execution
 - `load_tools_from_settings()` project directory
-  (`<project>/.kader/custom/tools/`)
+  (`<project>/.kader/custom/tools/`) — a project custom tool's
+  `requirements.txt` (v2.20.0+) installs into `<project>/.kader/.venv/` (vs
+  `~/.kader/venv/` for user-level tool packages)
 - `load_callbacks_from_settings()` project directory
   (`<project>/.kader/custom/callbacks/`)
 

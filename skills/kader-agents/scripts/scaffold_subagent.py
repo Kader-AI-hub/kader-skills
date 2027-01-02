@@ -8,6 +8,7 @@ settings.json).
 Usage:
     python scaffold_subagent.py NAME --objective "..." [--prompt "..."]
         [--tools read_file,grep,glob] [--skills skill-a,skill-b]
+        [--max-turns 8] [--max-tool-calls 20]
         [--project | --user] [--force]
 
 Examples:
@@ -55,12 +56,24 @@ def slugify(name: str) -> str:
     return slug
 
 
+def positive_int(value: str) -> int:
+    try:
+        ivalue = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{value!r} is not an integer") from exc
+    if ivalue < 1:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return ivalue
+
+
 def render_yaml(
     name: str,
     objective: str,
     system_prompt: str,
     tools: list[str],
     skills: list[str] | None,
+    max_turns: int | None = None,
+    max_tool_calls: int | None = None,
 ) -> str:
     def block(text: str) -> str:
         # literal block scalar: indent every line, keep trailing newline
@@ -80,6 +93,11 @@ def render_yaml(
         lines.append("skills:")
         lines += [f"  - {s}" for s in skills]
 
+    if max_turns is not None:
+        lines.append(f"max_turns: {max_turns}")
+    if max_tool_calls is not None:
+        lines.append(f"max_tool_calls: {max_tool_calls}")
+
     return "\n".join(lines) + "\n"
 
 
@@ -94,6 +112,10 @@ def main() -> int:
                         help="comma-separated tool allowlist; '' = all standard tools")
     parser.add_argument("--skills", default="",
                         help="comma-separated skill names it may load (default: none)")
+    parser.add_argument("--max-turns", type=positive_int, default=None,
+                        help="optional turn budget (default: inherit harness/settings)")
+    parser.add_argument("--max-tool-calls", type=positive_int, default=None,
+                        help="optional tool-call budget (default: inherit harness/settings)")
     parser.add_argument("--project", action="store_true",
                         help="write to ./.kader/subagents/ (default)")
     parser.add_argument("--user", action="store_true",
@@ -124,7 +146,10 @@ def main() -> int:
 
     target_dir.mkdir(parents=True, exist_ok=True)
     target.write_text(
-        render_yaml(args.name, args.objective, prompt, tools, skills),
+        render_yaml(
+            args.name, args.objective, prompt, tools, skills,
+            max_turns=args.max_turns, max_tool_calls=args.max_tool_calls,
+        ),
         encoding="utf-8",
     )
     print(f"wrote {target}")

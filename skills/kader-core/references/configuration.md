@@ -28,6 +28,7 @@ Created automatically on first import of `kader`:
 ├── custom/
 │   ├── callbacks/         # User-level callbacks
 │   └── tools/             # User-level custom tools
+├── venv/                  # Packages of user-level custom tools (v2.20.0+)
 └── KADER.md               # Agent instructions file
 ```
 
@@ -95,7 +96,9 @@ Credential handling rules — keys stay out of the agent's context:
   "subagents": [],
   "use_persistence": false,
   "interrupt_before_tool": true,
-  "max_turns": 10
+  "max_turns": 10,
+  "max_tool_calls": 50,
+  "auto_install_tool_deps": false
 }
 ```
 
@@ -109,14 +112,17 @@ Credential handling rules — keys stay out of the agent's context:
 | `subagents` | user-level subagents to enable | `[]` |
 | `use_persistence` | default for harnesses that don't set it in code | `false` |
 | `interrupt_before_tool` | default for harnesses that don't set it in code | `true` |
-| `max_turns` | LLM iterations allowed in an agent's tool loop before the run is closed with a "max turns reached" summary (when a harness or sub-agent does not set it) | `10` |
+| `max_turns` | LLM iterations allowed in an agent's tool loop before the run is closed with a summary (when a harness or sub-agent does not set it) | `10` |
+| `max_tool_calls` | tool calls one agent run may execute before it is closed with a summary (same rule) | `50` |
+| `auto_install_tool_deps` | install packages declared in custom tools' `requirements.txt` without asking (installing runs package code — only enable for trusted tools) | `false` |
 
-`max_turns` must be a positive integer; a bad value is ignored with a
-warning and the previous default is kept (never a silently removed limit).
-Precedence, highest first: sub-agent YAML `max_turns` (that sub-agent only)
-→ harness YAML / harness class attribute (planner and all sub-agents) →
-this `settings.json` value → `10`. See the kader-agents skill →
-*Turn limits and exhaustion*.
+Both budgets (`max_turns`, `max_tool_calls`) must be positive integers; a
+bad value is ignored with a warning and the default is kept (never a silently
+removed limit). Precedence, highest first: sub-agent YAML value (that
+sub-agent only) → harness YAML / harness class attribute (planner and all
+sub-agents) → this `settings.json` value → `10` / `50`. See the kader-agents
+skill → *Turn limits and exhaustion*. For `auto_install_tool_deps` and tool
+`requirements.txt`, see tools.md → *Custom tools that need extra packages*.
 
 Thinking effort values: `none` · `minimal` · `low` · `medium` · `high` ·
 `xhigh` · `max`. Unsupported levels clamp to the nearest supported one (with
@@ -142,8 +148,9 @@ Legacy flat keys (`main-agent-provider`, `main-agent-model`,
 migrated to blocks on first start.
 
 Harness overrides: a harness class or harness YAML may pin `use_persistence`,
-`interrupt_before_tool`, `max_turns` and the agent blocks — programmatic
-values win over settings and are never written back (see kader-harness skill).
+`interrupt_before_tool`, `max_turns`, `max_tool_calls` and the agent blocks —
+programmatic values win over settings and are never written back (see
+kader-harness skill).
 
 ## Scope and reversibility
 

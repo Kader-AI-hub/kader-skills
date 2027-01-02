@@ -26,6 +26,7 @@ name: reviewer                      # defaults to the file stem
 use_persistence: false              # omitted keys fall back to settings.json
 interrupt_before_tool: true
 max_turns: 12                       # turn budget: harness YAML wins over settings.json
+max_tool_calls: 40                  # tool calls one agent run may execute
 use_default_executor: true          # false = only your own sub-agents
 executor_names: [executor]          # optional (currently not used)
 memory_dir: ~/.kader/memory         # optional, ~ expanded
@@ -46,14 +47,15 @@ Complete allowed-key list from `kader.harness.yaml_harness.ALLOWED_KEYS`:
 
 ```
 name, executor_names, memory_dir, valid_agent_ids, use_persistence,
-interrupt_before_tool, max_turns, use_default_executor, main_agent, sub_agent,
-main_agent_provider, main_agent_model, sub_agent_provider, sub_agent_model
+interrupt_before_tool, max_turns, max_tool_calls, use_default_executor,
+main_agent, sub_agent, main_agent_provider, main_agent_model,
+sub_agent_provider, sub_agent_model
 ```
 
 - Boolean keys: `use_persistence`, `interrupt_before_tool`,
   `use_default_executor`.
-- Int key: `max_turns` — must be a positive integer (bool/float/strings
-  rejected with `HarnessConfigError`).
+- Int keys: `max_turns`, `max_tool_calls` — must be a positive integer
+  (bool/float/strings rejected with `HarnessConfigError`).
 - String keys: `name`, `memory_dir`. List keys: `executor_names`,
   `valid_agent_ids`.
 - Agent-block sub-keys: `provider`, `model`, `thinking_effort`.
@@ -69,9 +71,9 @@ out keep their settings value (and therefore stay changeable with `/models`,
 which skips YAML-pinned agents). A block may declare only `thinking_effort` —
 the model then still comes from `settings.json`.
 
-`max_turns` declared here is the turn budget for the planner and for every
-sub-agent; a sub-agent's own YAML `max_turns` then wins for that sub-agent
-only.
+`max_turns` and `max_tool_calls` declared here are the budgets for the
+planner and for every sub-agent; a sub-agent's own YAML then wins for that
+sub-agent only.
 
 ## Validation
 
@@ -97,7 +99,15 @@ python scripts/validate_harness.py path/to/harness.yaml   # from this skill
 
 `PlainUI` (the runner's UI) confirms tool calls with `y/n` on stdin and
 **rejects** them when stdin is not a terminal, so a piped/CI run never
-executes tools unattended. It prints `>>>`/`<<<` turns,
+executes tools unattended. `PlainUI.can_ask()` is true only when stdin is an
+interactive terminal (`isatty()` and input not exhausted), so custom tools
+whose `requirements.txt` packages are not yet installed are **skipped with a
+warning** on non-interactive runs unless `"auto_install_tool_deps": true` is
+set in `settings.json` (see base-harness → *Custom tool package installs*).
+`PlainUI` also strips Rich markup when printing (escaped `\[` is kept as
+`[`).
+
+It prints `>>>`/`<<<` turns,
 `-> tool`/`<- tool` lines and plain tables, plus a banner:
 
 ```
@@ -105,7 +115,7 @@ executes tools unattended. It prints `>>>`/`<<<` turns,
 [harness] project=/…/examples/harness_yaml (.kader=/…/examples/harness_yaml/.kader)
 [harness] planner=google:gemini-2.5-pro executor=ollama:glm-5:cloud
 [harness] persistence=False interrupt_before_tool=True
-[harness] max_turns=12
+[harness] max_turns=12 max_tool_calls=40
 [harness] default_executor=True
 ```
 

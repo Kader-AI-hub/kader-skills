@@ -56,6 +56,7 @@ executors/              # Sub-agent contexts
     ├── conversation.json
     └── checkpoint.md
 checkpoint.md           # Aggregated context from all sub-agents
+tasks/                  # Background command logs: <task_id>.log (v2.20.0+)
 ```
 
 ## Conversation managers

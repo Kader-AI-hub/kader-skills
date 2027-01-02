@@ -14,9 +14,9 @@ Also on [skills.sh as a pack](https://skills.sh/p/RFgH14EPtC85x1LC).
 
 | Skill | Covers |
 |---|---|
-| [`skills/kader-core`](skills/kader-core/SKILL.md) | providers, tool system, memory/sessions, callbacks, configuration (`~/.kader`, settings.json, env keys, agent YAML) |
-| [`skills/kader-agents`](skills/kader-agents/SKILL.md) | BaseAgent/ReAct/Planning (incl. turn limits / `max_turns`), Planner-Executor workflow, YAML sub-agents, special commands, the skills system |
-| [`skills/kader-harness`](skills/kader-harness/SKILL.md) | BaseHarness (incl. `max_turns` precedence), HarnessUI protocol, project `.kader` discovery, YAML harnesses, CLI reference |
+| [`skills/kader-core`](skills/kader-core/SKILL.md) | providers, tool system (incl. background tasks & tool `requirements.txt`), memory/sessions, callbacks, configuration (`~/.kader`, settings.json, env keys, agent YAML) |
+| [`skills/kader-agents`](skills/kader-agents/SKILL.md) | BaseAgent/ReAct/Planning (incl. `max_turns` / `max_tool_calls` limits), Planner-Executor workflow, YAML sub-agents, special commands, the skills system |
+| [`skills/kader-harness`](skills/kader-harness/SKILL.md) | BaseHarness (incl. budget precedence), HarnessUI protocol, project `.kader` discovery, YAML harnesses, tool dependency installs, CLI reference (incl. `kader doctor`) |
 
 Each skill follows the progressive-disclosure anatomy: lean `SKILL.md` +
 `references/` (deep dives) + `scripts/` (runnable helpers) + `assets/`
@@ -93,4 +93,4 @@ python /path/to/skill-creator/scripts/quick_validate.py skills/kader-core
 - Docs: `kader/docs/` in the reference clone → published at
   https://kader-ai-hub.github.io/kader/
 - READMEs: `kader/README.md`, `kader/harness/README.md`, …
-- Code: `kader/**/*.py` wins whenever docs drift (pack targets Kader v2.18.x)
+- Code: `kader/**/*.py` wins whenever docs drift (pack targets Kader v2.20.x)

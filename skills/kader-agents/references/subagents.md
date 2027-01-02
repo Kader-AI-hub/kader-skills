@@ -53,6 +53,7 @@ tools:
 skills:            # optional: skills this sub-agent may load (absent = none)
   - my-skill
 max_turns: 8       # optional: turn budget (absent = inherit harness/settings)
+max_tool_calls: 20 # optional: tool-call budget (same inheritance rule)
 ```
 
 | Field | Description |
@@ -60,9 +61,10 @@ max_turns: 8       # optional: turn budget (absent = inherit harness/settings)
 | `name` | unique id (kebab-case); becomes the tool name the planner calls |
 | `objective` | shown to the planner so it can pick the right sub-agent |
 | `system_prompt` | behavior, instructions, constraints |
-| `tools` | **non-empty = strict allowlist** (exactly these, nothing else); empty/omitted = every standard tool |
+| `tools` | **non-empty = strict allowlist** (exactly these — plus `check_task` and `list_tasks` when `execute_command` is listed — nothing else); empty/omitted = every standard tool |
 | `skills` | skills it may load; absent/empty = no skills tool at all |
 | `max_turns` | turn budget for this sub-agent's tool loop (one LLM iteration per turn; default `10`). Absent = inherit the harness/settings budget; a value here wins **for this sub-agent only**. Non-positive/non-integer values are ignored with a warning |
+| `max_tool_calls` | tool calls one run of this sub-agent may execute (default `50`). Inherited, overridden and validated exactly like `max_turns` |
 
 ## Discovery and registration
 
@@ -79,8 +81,10 @@ Each sub-agent builds its **own** tool registry; the shared default registry
 is only read from, so tools never leak between agents.
 
 - `tools: [a, b]` → exactly `a` and `b` — no `read_file`, no shell, no web
-  unless listed. Listing `skills_tool` here grants nothing: skills are
-  controlled by `skills`.
+  unless listed. **One exception**: listing `execute_command` also grants
+  its background companions `check_task` and `list_tasks` so the sub-agent
+  can inspect background tasks it starts. Listing `skills_tool` here grants
+  nothing: skills are controlled by `skills`.
 - `tools: []` / omitted → every standard tool (filesystem, shell, web) plus
   custom tools named per the allowlist rule.
 - `skills:` absent → no skills tool; `skills: [name, …]` → a skills tool
@@ -93,8 +97,8 @@ is only read from, so tools never leak between agents.
 1. Planner picks a sub-agent by `objective`.
 2. Planner calls it as a tool (e.g. `code-reviewer`).
 3. `AgentTool` spawns a `ReActAgent` with the sub-agent's system prompt,
-   tools, provider and turn budget (`max_turns`; own YAML wins, else the
-   workflow/harness budget).
+   tools, provider and budgets (`max_turns`, `max_tool_calls`; own YAML wins,
+   else the workflow/harness budget).
 4. The sub-agent runs with isolated memory.
 5. Output is compressed, checkpointed and aggregated into the session.
 6. The planner receives a summary and continues.
@@ -163,6 +167,7 @@ config = SubagentConfig(
     tools=["execute_command", "read_file"],     # strict allowlist
     skills=["my-skill"],                        # None/[] = none
     max_turns=8,                                # None = inherit workflow budget
+    max_tool_calls=20,                          # None = inherit workflow budget
 )
 ```
 

@@ -11,6 +11,7 @@ workflow: settings, sessions, commands and the conversation loop.
 - [Built-in command handlers](#built-in-command-handlers)
 - [Conversation loop](#conversation-loop)
 - [Default executor](#default-executor)
+- [Custom tool package installs](#custom-tool-package-installs)
 
 ## Class attributes
 
@@ -21,6 +22,7 @@ workflow: settings, sessions, commands and the conversation loop.
 | `use_persistence` | `None` → settings.json (`false`) | persist conversations to disk |
 | `interrupt_before_tool` | `None` → settings.json (`true`) | require tool confirmation |
 | `max_turns` | `None` → settings.json (`10`) | turn budget for the planner and every sub-agent (a sub-agent's own YAML `max_turns` wins for that sub-agent) |
+| `max_tool_calls` | `None` → settings.json (`50`) | tool calls one run of the planner or of a sub-agent may execute (same rule; v2.20.0+) |
 | `main_agent` | `None` → settings.json | planner block: `AgentModelSpec(provider, model, thinking_effort)` |
 | `sub_agent` | `None` → settings.json | executor block, same shape |
 | `main_agent_provider` / `main_agent_model` | `None` → settings | legacy flat planner shorthands |
@@ -34,7 +36,7 @@ workflow: settings, sessions, commands and the conversation loop.
 ## Precedence rule
 
 The `None`-able attributes (`use_persistence`, `interrupt_before_tool`,
-`max_turns`, both
+`max_turns`, `max_tool_calls`, both
 agent blocks and their flat shorthands) resolve at start-up and again on
 `_refresh_settings()`:
 
@@ -42,12 +44,11 @@ agent blocks and their flat shorthands) resolve at start-up and again on
    (this is what a harness YAML file sets).
 2. **Settings** — otherwise the value comes from `~/.kader/settings.json`.
 
-For `max_turns` one layer sits above both: a sub-agent's own YAML
-`max_turns` overrides the harness value **for that sub-agent only**. The
-budget reaches `/command` and `/init` agents too — they follow the
-harness/settings value. Exhausted runs return a "max turns reached"
-summary, never `None` (see kader-agents skill → *Turn limits and
-exhaustion*).
+For `max_turns` and `max_tool_calls` one layer sits above both: a sub-agent's
+own YAML value overrides the harness value **for that sub-agent only**. The
+budgets reach `/command` and `/init` agents too — they follow the
+harness/settings value. Exhausted runs return a summary of current progress,
+never `None` (see kader-agents skill → *Turn limits and exhaustion*).
 
 Agent blocks resolve **field by field**: a declared `thinking_effort` does
 not pin the model, and a declared flat `main_agent_provider` wins over the
@@ -138,3 +139,25 @@ sub-agent fits. Exact behavior from the source:
   `executor` tool.
 
 Harness setting only — never read from or written to `settings.json`.
+
+## Custom tool package installs
+
+When the workflow is built (`_create_workflow`, also on `_refresh_settings()`),
+`load_tools_from_settings` passes an install-approval callback to the tool
+loader:
+
+- A tool with a `requirements.txt` (which requires it to be in its own
+  directory with `__init__.py`) gets its packages installed into
+  `~/.kader/venv/` (user-level tools) or `<project>/.kader/.venv/`
+  (project-level tools) via `uv` — see kader-core skill → *Custom tools that
+  need extra packages*.
+- Approval is automatic only when `settings.json` has
+  `"auto_install_tool_deps": true`. Otherwise the harness asks through the UI
+  **only if `self.ui.can_ask()` returns `True`** — listing the exact package
+  lines. Refusals (and non-answerable UIs) are remembered in
+  `self._declined_installs` for that session so the same tool isn't re-asked
+  on every workflow rebuild; it is asked again on the next start or when
+  `requirements.txt` changes.
+- When the user cannot be asked or says no, the tool is skipped with a
+  warning (via `ui.print_system_message`) — Kader and the rest of the harness
+  keep working.
